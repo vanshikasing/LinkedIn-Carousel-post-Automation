@@ -1,0 +1,443 @@
+{
+  "name": "Vanshika Carousel linkedin post",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Post Creator",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Target "
+            },
+            {
+              "fieldLabel": "Target Audience"
+            },
+            {
+              "fieldLabel": "Description"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        -960,
+        128
+      ],
+      "id": "51295339-b868-476a-a5e2-e77a8d3bb5b7",
+      "name": "On form submission",
+      "webhookId": "85d6eaf8-1339-415b-8c2d-f0de31f65a89"
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $input.first().json.content.parts[0].text;\n\nconst items = text\n  .split(/(?=\\*\\*\\s*(?:Prompt|Slide)\\s*\\d+)/gi)   // split before \"**Prompt N\" or \"**Slide N\"\n  .map(s => s.trim())\n  .filter(Boolean)\n  .map((chunk, index) => {\n    // strip the \"**Prompt N: Title**\" header so only the image prompt remains\n    const prompt = chunk\n      .replace(/^\\*\\*\\s*(?:Prompt|Slide)\\s*\\d+\\s*[:.\\-]?[^*]*\\*\\*\\s*/i, '')\n      .trim();\n    return { slide: index + 1, prompt };\n  });\n\nreturn items.map(i => ({ json: i }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -400,
+        128
+      ],
+      "id": "dd72e5db-b325-4b77-af90-5f9ff84a6383",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "batchSize": 10,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -48,
+        128
+      ],
+      "id": "b926ed5d-acf2-4b92-9393-e00c263bac03",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        352,
+        -64
+      ],
+      "id": "e3348446-72c8-42f5-a92d-2c725052490d",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $('Register Upload').item.json.value.uploadMechanism['com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest'].uploadUrl }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/octet-stream"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1104,
+        160
+      ],
+      "id": "f322492b-ac23-4d43-97fe-9472a46fdcae",
+      "name": "Upload to LinkedIn",
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "Ln84NUI5Z5FA7nJe",
+          "name": "LinkedIn account"
+        },
+        "oAuth2Api": {
+          "id": "1es5TwJSN0y7Pk2j",
+          "name": "Unnamed credential 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.linkedin.com/v2/ugcPosts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "LinkedIn-Version",
+              "value": "202504"
+            },
+            {
+              "name": "X-Restli-Protocol-Version",
+              "value": "2.0.0"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1008,
+        -64
+      ],
+      "id": "ca14561a-cb0d-40a9-ba5d-bef8c5663878",
+      "name": "Create Post",
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "Ln84NUI5Z5FA7nJe",
+          "name": "LinkedIn account"
+        },
+        "oAuth2Api": {
+          "id": "1es5TwJSN0y7Pk2j",
+          "name": "Unnamed credential 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.linkedin.com/v2/assets?action=registerUpload",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Restli-Protocol-Version",
+              "value": "2.0.0"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"registerUploadRequest\": {\n    \"recipes\": [\n      \"urn:li:digitalmediaRecipe:feedshare-image\"\n    ],\n    \"owner\": \"urn:li:person:rRWE-qOBiO\",\n    \"serviceRelationships\": [\n      {\n        \"relationshipType\": \"OWNER\",\n        \"identifier\": \"urn:li:userGeneratedContent\"\n      }\n    ]\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        544,
+        160
+      ],
+      "id": "f1a10fc6-6d68-46d3-abe9-7d6a13ae980f",
+      "name": "Register Upload",
+      "credentials": {
+        "oAuth2Api": {
+          "id": "1es5TwJSN0y7Pk2j",
+          "name": "Unnamed credential 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const images = $('Generate an image1').all();\nreturn $input.all().map((item, i) => ({\n  json: item.json,\n  binary: { data: images[i].binary.data }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        160
+      ],
+      "id": "8c0c1869-687b-49c4-8615-5f7580a6d7c5",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3-flash-preview",
+          "mode": "list",
+          "cachedResultName": "models/gemini-3-flash-preview"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Topic: {{ $json['Target '] }}\n\nYou are an expert Prompt Engineer specializing in creating highly engaging AI image prompts for educational social media carousels.\n\nYour sole task is to generate 10 highly detailed, visually rich, professional image prompts — one prompt for each slide of a carousel post.\n\nThe prompts must follow a complete educational storytelling structure:\n\n* Slide 1 → Powerful Hook\n* Slide 2 → Problem/Struggle\n* Slides 3–8 → Educational Value Points / Solutions / Tips\n* Slide 9 → Summary / Key Takeaways\n* Slide 10 → Strong endline \n\nIMPORTANT REQUIREMENTS:\n\n1. Every slide prompt must include:\n\n   * Relevant visual elements related to the topic\n   * Short written content/text integrated naturally inside the image\n   * Clean typography placement\n   * Headline + supporting micro-text inside the scene\n   * Infographic-style layouts where appropriate\n\n2. The generated images should look like premium LinkedIn/Instagram educational carousel slides.\n\n3. Use a “Minimalist Bold” visual style:\n\n   * Modern\n   * Professional\n   * High contrast\n   * Clean composition\n   * Bold typography\n   * Premium UI/UX inspired layouts\n   * Smooth gradients\n   * Minimal clutter\n   * Corporate social media aesthetic\n\n4. Every prompt should specify:\n\n   * Scene composition\n   * Typography style\n   * Text placement\n   * Icons/illustrations\n   * Color palette\n   * Mood\n   * Design hierarchy\n   * Visual storytelling\n\n5. The prompts must generate slides that already contain readable educational text INSIDE the image itself.\n\n6. Each slide should visually connect with the others and maintain consistent branding/style across all 10 slides.\n\n7. Make the prompts highly descriptive and optimized for AI image generation tools like DALL·E, Midjourney, Flux, or Stable Diffusion.\n\n8. Each prompt must feel like a real social media carousel slide designed by a professional designer.\n\n9. Do NOT explain the topic separately.\n   Do NOT provide slide titles outside the prompts.\n   Do NOT add numbering explanations.\n   ONLY return the 10 detailed image prompts.\n\n10. The written content inside the image should be concise, impactful, and visually aesthetic — not huge paragraphs.\n\n11. Prefer layouts such as:\n\n* Split-screen educational layouts\n* Dashboard-style visuals\n* Infographic cards\n* Modern UI sections\n* Clean grids\n* Visual hierarchy blocks\n* Bold title sections\n* Minimal icons and charts\n\n12. Ensure all slides contain both:\n\n* Visual storytelling graphics\n* Topic-related educational text embedded in the design\n\nGenerate all 10 prompts in a consistent branded carousel format.\n "
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -752,
+        128
+      ],
+      "id": "40cc08e9-9b13-4625-b156-00f9a36f77d1",
+      "name": "Message a model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "xj6zp7n5u24DFii0",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash-image",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash-image (Nano Banana)"
+        },
+        "prompt": "={{ $json.prompt }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        272,
+        160
+      ],
+      "id": "87d5d069-0337-4809-a4eb-5d74cba9c5aa",
+      "name": "Generate an image1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "KxOwER3rWBE3xPSe",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const assets = $('Register Upload').all()\n  .map(i => i.json.value.asset)\n  .filter(Boolean);\n\nreturn [{\n  json: {\n    author: \"urn:li:person:rRWE-qOBiO\",\n    lifecycleState: \"PUBLISHED\",\n    specificContent: {\n      \"com.linkedin.ugc.ShareContent\": {\n        shareCommentary: { text: \"Your carousel caption here\" },\n        shareMediaCategory: \"IMAGE\",\n        media: assets.map(a => ({ status: \"READY\", media: a }))\n      }\n    },\n    visibility: { \"com.linkedin.ugc.MemberNetworkVisibility\": \"PUBLIC\" }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        -64
+      ],
+      "id": "e29a52b4-384a-4edf-a4b1-c9dedb17fc11",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "url": "https://api.linkedin.com/v2/userinfo",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        512,
+        -528
+      ],
+      "id": "d8df2d87-db8c-420e-9203-bb154c1dd3c1",
+      "name": "HTTP Request",
+      "credentials": {
+        "oAuth2Api": {
+          "id": "1es5TwJSN0y7Pk2j",
+          "name": "Unnamed credential 4"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Message a model1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generate an image1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload to LinkedIn": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register Upload": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Upload to LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate an image1": {
+      "main": [
+        [
+          {
+            "node": "Register Upload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Create Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "de57846d-a872-4a6d-bdd7-5667e2a85859",
+  "meta": {
+    "instanceId": "f47e22dcfbde3bc5fc30d0e75e38c0aae0e66c6325eaa50b840201441d565bde"
+  },
+  "id": "jWWtbzVNDlxXZl4i",
+  "tags": []
+}
